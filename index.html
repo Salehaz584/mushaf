@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مصحف الحفظ</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/amiri-quran@5/index.css">
+<style>
+:root{--bg:#faf7ef;--fg:#22261f;--card:#fffdf8;--ac:#2f6b4f;--gold:#b08d3c;--c0:#fbe9b7;--c1:#d5ead3;--c2:#d6e6f5;--c3:#f6dcd8;--c4:#e8ddf3}
+@media(prefers-color-scheme:dark){:root{--bg:#14171a;--fg:#ece8dd;--card:#1d2226;--ac:#7fc4a0;--c0:#4a3f1c;--c1:#22402b;--c2:#1f3850;--c3:#4a2a29;--c4:#382d4d}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.8 system-ui,sans-serif}main{max-width:660px;margin:auto;padding:10px 10px 190px}
+select,input,button{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--ac);border-radius:8px;padding:4px 8px}
+input[type=number]{width:3.6em}*{box-sizing:border-box}select{max-width:100%;min-width:0}button[aria-pressed=true]{background:var(--ac);color:var(--bg)}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0;justify-content:center}
+.mushaf{background:var(--card);border:2px solid var(--gold);padding:5px}.inner{border:6px double var(--ac);padding:12px}
+.head{display:flex;justify-content:space-between;color:var(--ac);border-bottom:1px solid var(--gold);font-size:.85rem}
+.sura{margin:10px 0;border:3px double var(--gold);border-radius:40px/50%;text-align:center;background:var(--c1);font:22px/2.3 'Amiri Quran',serif}
+.bsm{text-align:center;font:24px/2.4 'Amiri Quran',serif}
+.page{font:26px/2.7 'Amiri Quran',serif;text-align:justify;text-align-last:center}
+.a{background:var(--c);border-radius:6px;cursor:pointer;-webkit-box-decoration-break:clone;box-decoration-break:clone}.a.on{outline:3px solid var(--gold)}
+.n{display:inline-block;min-width:1.5em;line-height:1.5em;border:2px double var(--gold);border-radius:50%;font-size:.6em;text-align:center}
+.hide .a:not(.show) .t{filter:blur(9px);user-select:none}.folio{text-align:center;color:var(--ac)}
+.tj .h,.tj .s,.tj .l{color:#999}.tj .n_{color:#537fff}.tj .p{color:#4050ff}.tj .m{color:#3b47d6}.tj .o{color:#2a62d8}.tj .q{color:#dd0008}
+.tj .c{color:#d500b7}.tj .f{color:#9400a8}.tj .w{color:#58a800}.tj .i{color:#0ca0d6}.tj .a_,.tj .u{color:#169455}.tj .d,.tj .b{color:#888}.tj .g{color:#f07000}
+.legend{font-size:.8rem;text-align:center}.legend span{margin:0 5px;white-space:nowrap}
+.box{background:var(--card);border-inline-start:6px solid var(--gold);border-radius:8px;padding:8px 12px;margin:10px 0}
+.player{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:2px solid var(--gold);padding:6px 6px calc(6px + env(safe-area-inset-bottom));font-size:.9rem}
+</style></head><body><main>
+<div class="row"><select id="sura" aria-label="السورة"></select><select id="juz" aria-label="الجزء"></select><label>صفحة <input id="pg" type="number" min="1" max="604"></label></div>
+<div class="row"><button id="prev">السابقة</button><button id="next">التالية</button><button id="hide" aria-pressed="false">إخفاء</button><button id="tj" aria-pressed="true">التجويد</button><button id="done" aria-pressed="false">حفظتها</button><span id="count"></span></div>
+<div class="mushaf"><div class="inner"><div class="head"><span id="hs"></span><span id="hj"></span></div><div id="page" class="page tj" aria-live="polite">جارٍ التحميل…</div><div class="folio" id="folio"></div></div></div>
+<div class="legend tj" id="legend"></div>
+<div class="box" id="tafsir">اضغط على آية لسماعها وقراءة تفسيرها.</div>
+<p><small>النص والتجويد: alquran.cloud · التفسير الميسر (مجمع الملك فهد) عبر الخدمة نفسها · الصوت: everyayah.com. يحتاج اتصالًا بالإنترنت.</small></p>
+</main>
+<div class="player">
+<div class="row"><select id="rec" aria-label="القارئ">
+<option value="Husary_Muallim_128kbps">الحصري (المعلّم)</option><option value="Husary_128kbps">الحصري</option><option value="Minshawy_Teacher_128kbps">المنشاوي (المعلّم)</option><option value="Minshawy_Murattal_128kbps">المنشاوي</option><option value="Abdul_Basit_Murattal_192kbps">عبد الباسط</option><option value="Alafasy_128kbps">العفاسي</option><option value="Abdurrahmaan_As-Sudais_192kbps">السديس</option><option value="MaherAlMuaiqly128kbps">المعيقلي</option></select>
+<button id="play">▶ تشغيل</button><button id="stop">■ إيقاف</button></div>
+<div class="row"><label>من <input id="from" type="number" min="1"></label><label>إلى <input id="to" type="number" min="1"></label><label>تكرار الآية <input id="ra" type="number" min="1" value="3"></label><label>تكرار المقطع <input id="rr" type="number" min="1" value="1"></label><label><input type="checkbox" id="gap"> مهلة للترديد</label></div>
+</div>
+<script>
+const $=i=>document.getElementById(i),API='https://api.alquran.cloud/v1/';
+const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},set=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const j=async u=>{const r=await fetch(API+u);if(!r.ok)throw Error(r.status);return (await r.json()).data};
+const AR=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
+const CLS={n:'n_',a:'a_'};
+const RULES=[['g','غنة'],['f','إخفاء'],['c','إخفاء شفوي'],['a_','إدغام'],['w','إدغام شفوي'],['i','إقلاب'],['q','قلقلة'],['n_','مد طبيعي'],['p','مد جائز'],['o','مد واجب'],['m','مد لازم'],['h','لا يُنطق']];
+$('legend').innerHTML=RULES.map(([c,t])=>`<span class="${c}">${t}</span>`).join(' ');
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const mark=s=>esc(s).replace(/\[([a-z])(?::\d+)?\[([^\[\]]*)\]/g,(_,c,t)=>`<span class="${CLS[c]||c}">${t}</span>`);
+const done=()=>new Set(JSON.parse(get('done')||'[]'));
+let page=+get('page')||2,ayat=[],taf={},seq=0;
+function status(){const d=done();$('done').setAttribute('aria-pressed',d.has(page));$('count').textContent='المحفوظ: '+AR(d.size)+' صفحة'}
+async function load(p){
+  stop();page=Math.min(604,Math.max(1,p|0||1));set('page',page);const my=++seq;$('pg').value=page;status();
+  $('page').textContent='جارٍ التحميل…';$('tafsir').textContent='اضغط على آية لسماعها وقراءة تفسيرها.';ayat=[];
+  try{
+    const [t,f]=await Promise.all([j(`page/${page}/quran-tajweed`),j(`page/${page}/ar.muyassar`)]);if(my!==seq)return;
+    ayat=t.ayahs;taf={};f.ayahs.forEach(a=>taf[a.number]=a.text);
+    $('page').innerHTML=ayat.map((a,i)=>{
+      let x=a.text.replace(/^\uFEFF/,''),head='';
+      if(a.numberInSurah===1){const s=a.surah.number;head=`<div class="sura">${esc(a.surah.name)}</div>`;
+        if(s!==1&&s!==9){const w=x.split(' ');head+=`<div class="bsm">${mark(w.slice(0,4).join(' '))}</div>`;x=w.slice(4).join(' ')}}
+      return head+`<span class="a" style="--c:var(--c${i%5})" data-i="${i}" role="button" tabindex="0"><span class="t">${mark(x)}</span> <span class="n">${AR(a.numberInSurah)}</span></span> `}).join('');
+    $('hs').textContent=ayat[0].surah.name;$('hj').textContent='الجزء '+AR(ayat[0].juz);$('folio').textContent=AR(page);
+    $('from').value=1;$('to').value=ayat.length;$('from').max=$('to').max=ayat.length;
+    $('sura').value=ayat[0].surah.number;$('juz').value=ayat[0].juz;
+  }catch(e){if(my===seq)$('page').textContent='تعذّر تحميل الصفحة. تأكد من الاتصال ثم أعد المحاولة.'}
+}
+const au=new Audio();let q=[],k=0,timer;
+const pad=n=>String(n).padStart(3,'0');
+function hl(i){document.querySelectorAll('.a').forEach(e=>e.classList.toggle('on',+e.dataset.i===i))}
+function tafsir(i){const a=ayat[i];$('tafsir').innerHTML=`<b>${esc(a.surah.name)} · الآية ${AR(a.numberInSurah)}</b><br>${esc(taf[a.number]||'')}`}
+function step(){if(k>=q.length){stop();return}const i=q[k],a=ayat[i];hl(i);tafsir(i);
+  au.src=`https://everyayah.com/data/${$('rec').value}/${pad(a.surah.number)}${pad(a.numberInSurah)}.mp3`;
+  au.play().catch(()=>{$('tafsir').textContent='تعذّر تشغيل الصوت. اضغط تشغيل مرة أخرى أو غيّر القارئ.'})}
+au.onended=()=>{k++;timer=setTimeout(step,$('gap').checked?au.duration*1000+500:300)};
+au.onerror=()=>{if(au.getAttribute('src'))$('tafsir').textContent='تعذّر تحميل التلاوة. جرّب قارئًا آخر.'};
+function stop(){clearTimeout(timer);au.pause();q=[];k=0;hl(-1)}
+function start(from,to){stop();if(!ayat.length)return;const one=[];const ra=Math.max(1,+$('ra').value|0),rr=Math.max(1,+$('rr').value|0);
+  for(let i=from;i<=to;i++)for(let r=0;r<ra;r++)one.push(i);for(let r=0;r<rr;r++)q.push(...one);step()}
+$('play').onclick=()=>{const c=v=>Math.min(ayat.length,Math.max(1,v|0))-1;const f=c(+$('from').value),t=c(+$('to').value);start(Math.min(f,t),Math.max(f,t))};
+$('stop').onclick=stop;
+function tap(e){const a=e.target.closest('.a');if(!a)return;const i=+a.dataset.i;if($('page').classList.contains('hide')){a.classList.toggle('show');return}start(i,i)}
+$('page').onclick=tap;$('page').onkeydown=e=>{if(e.key==='Enter')tap(e)};
+const flip=b=>{const v=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',v);return v};
+$('hide').onclick=()=>{$('page').classList.toggle('hide',flip($('hide')));document.querySelectorAll('.show').forEach(e=>e.classList.remove('show'))};
+$('tj').onclick=()=>{const v=flip($('tj'));$('page').classList.toggle('tj',v);$('legend').hidden=!v};
+$('done').onclick=()=>{const d=done();d.has(page)?d.delete(page):d.add(page);set('done',JSON.stringify([...d]));status()};
+$('prev').onclick=()=>load(page-1);$('next').onclick=()=>load(page+1);$('pg').onchange=()=>load(+$('pg').value);
+(async()=>{
+  load(page);
+  try{const m=await j('meta');
+    $('sura').innerHTML=m.surahs.references.map(s=>`<option value="${s.number}">${AR(s.number)}. ${esc(s.name)}</option>`).join('');
+    $('juz').innerHTML=m.juzs.references.map((_,i)=>`<option value="${i+1}">الجزء ${AR(i+1)}</option>`).join('');
+    if(ayat.length){$('sura').value=ayat[0].surah.number;$('juz').value=ayat[0].juz}
+    $('sura').onchange=async()=>load((await j(`ayah/${$('sura').value}:1`)).page);
+    $('juz').onchange=async()=>{const r=m.juzs.references[$('juz').value-1];load((await j(`ayah/${r.surah}:${r.ayah}`)).page)};
+  }catch(e){}
+})();
+</script></body></html>
