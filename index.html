@@ -22,13 +22,32 @@ input[type=number]{width:3.6em}*{box-sizing:border-box}select{max-width:100%;min
 .legend{font-size:.8rem;text-align:center}.legend span{margin:0 5px;white-space:nowrap}
 .box{background:var(--card);border-inline-start:6px solid var(--gold);border-radius:8px;padding:8px 12px;margin:10px 0}
 .player{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:2px solid var(--gold);padding:6px 6px calc(6px + env(safe-area-inset-bottom));font-size:.9rem}
+
+.mushaf{background:#fdf9ec;color:#111;border:3px solid #2e6e62;outline:2px solid #c9a44c;outline-offset:-8px;padding:9px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.inner{border:2px solid #2e6e62;box-shadow:inset 0 0 0 3px #fdf9ec,inset 0 0 0 4px #c9a44c;padding:10px 8px}
+.head{color:#2e6e62;border-color:#c9a44c;padding:0 6px;font-weight:bold}
+.folio{width:3em;margin:8px auto 0;border:2px solid #c9a44c;border-radius:50%/40%;line-height:2em;color:#2e6e62}
+.page.qcf{direction:rtl;text-align:center;line-height:1.9;padding:4px 0}
+.ln{display:flex;justify-content:space-between;white-space:nowrap;min-height:1.9em;direction:rtl}
+.ln.mid{justify-content:center;gap:.15em}
+.ln .a{background:none;border-radius:0}.ln .a.on{outline:0;background:#f4dc8f}
+.colors .ln .a,.colors .flow .a{background:var(--c)}.colors .ln .a.on{background:#e8c25a}
+.flow .a{background:none}
+.sura{color:#1d4c43;background:repeating-linear-gradient(45deg,#dfeee8 0 6px,#eef6f2 6px 12px);border:3px double #c9a44c;border-radius:6px;margin:4px 0}
+.hide .ln .a:not(.show):not(.end){filter:blur(7px)}
+.hint{text-align:center;font-size:.8rem;opacity:.7;margin:4px}
+.turn-n{animation:tn .25s}.turn-p{animation:tp .25s}
+@keyframes tn{from{transform:translateX(-30px);opacity:.3}}@keyframes tp{from{transform:translateX(30px);opacity:.3}}
+@media(prefers-color-scheme:dark){.mushaf{background:#1d2226;color:#ece8dd}.inner{box-shadow:inset 0 0 0 3px #1d2226,inset 0 0 0 4px #c9a44c}.head,.folio{color:#8fd0bd}.sura{color:#cfeee4;background:#23332f}.ln .a.on{background:#5c4a14}.colors .ln .a.on{background:#7a621c}}
+@media(prefers-reduced-motion:reduce){.turn-n,.turn-p{animation:none}}
 </style></head><body><main>
 <div class="row"><select id="sura" aria-label="السورة"></select><select id="juz" aria-label="الجزء"></select><label>صفحة <input id="pg" type="number" min="1" max="604"></label></div>
-<div class="row"><button id="prev">السابقة</button><button id="next">التالية</button><button id="hide" aria-pressed="false">إخفاء</button><button id="tj" aria-pressed="true">التجويد</button><button id="done" aria-pressed="false">حفظتها</button><span id="count"></span></div>
-<div class="mushaf"><div class="inner"><div class="head"><span id="hs"></span><span id="hj"></span></div><div id="page" class="page tj" aria-live="polite">جارٍ التحميل…</div><div class="folio" id="folio"></div></div></div>
-<div class="legend tj" id="legend"></div>
+<div class="row"><button id="prev">السابقة</button><button id="next">التالية</button><button id="col" aria-pressed="false">ألوان الآيات</button><button id="hide" aria-pressed="false">إخفاء</button><button id="tj" aria-pressed="false">التجويد</button><button id="done" aria-pressed="false">حفظتها</button><span id="count"></span></div>
+<div class="mushaf"><div class="inner"><div class="head"><span id="hs"></span><span id="hj"></span></div><div id="page" class="page" aria-live="polite">جارٍ التحميل…</div><div class="folio" id="folio"></div></div></div>
+<div class="legend tj" id="legend" hidden></div>
+<p class="hint">اسحب لليمين للصفحة التالية، ولليسار للسابقة.</p>
 <div class="box" id="tafsir">اضغط على آية لسماعها وقراءة تفسيرها.</div>
-<p><small>النص والتجويد: alquran.cloud · التفسير الميسر (مجمع الملك فهد) عبر الخدمة نفسها · الصوت: everyayah.com. يحتاج اتصالًا بالإنترنت.</small></p>
+<p><small>صفحات المصحف وخطوطه: Quran.com (خطوط مجمع الملك فهد) · نص التجويد: alquran.cloud · التفسير الميسر (مجمع الملك فهد) عبر الخدمة نفسها · الصوت: everyayah.com. يحتاج اتصالًا بالإنترنت.</small></p>
 </main>
 <div class="player">
 <div class="row"><select id="rec" aria-label="القارئ">
@@ -47,28 +66,68 @@ $('legend').innerHTML=RULES.map(([c,t])=>`<span class="${c}">${t}</span>`).join(
 const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
 const mark=s=>esc(s).replace(/\[([a-z])(?::\d+)?\[([^\[\]]*)\]/g,(_,c,t)=>`<span class="${CLS[c]||c}">${t}</span>`);
 const done=()=>new Set(JSON.parse(get('done')||'[]'));
-let page=+get('page')||2,ayat=[],taf={},seq=0;
+let page=+get('page')||2,ayat=[],seq=0,names={},verses=[];
 function status(){const d=done();$('done').setAttribute('aria-pressed',d.has(page));$('count').textContent='المحفوظ: '+AR(d.size)+' صفحة'}
-async function load(p){
-  stop();page=Math.min(604,Math.max(1,p|0||1));set('page',page);const my=++seq;$('pg').value=page;status();
-  $('page').textContent='جارٍ التحميل…';$('tafsir').textContent='اضغط على آية لسماعها وقراءة تفسيرها.';ayat=[];
-  try{
-    const [t,f]=await Promise.all([j(`page/${page}/quran-tajweed`),j(`page/${page}/ar.muyassar`)]);if(my!==seq)return;
-    ayat=t.ayahs;taf={};f.ayahs.forEach(a=>taf[a.number]=a.text);
-    $('page').innerHTML=ayat.map((a,i)=>{
-      let x=a.text.replace(/^\uFEFF/,''),head='';
-      if(a.numberInSurah===1){const s=a.surah.number;head=`<div class="sura">${esc(a.surah.name)}</div>`;
-        if(s!==1&&s!==9){const w=x.split(' ');head+=`<div class="bsm">${mark(w.slice(0,4).join(' '))}</div>`;x=w.slice(4).join(' ')}}
-      return head+`<span class="a" style="--c:var(--c${i%5})" data-i="${i}" role="button" tabindex="0"><span class="t">${mark(x)}</span> <span class="n">${AR(a.numberInSurah)}</span></span> `}).join('');
-    $('hs').textContent=ayat[0].surah.name;$('hj').textContent='الجزء '+AR(ayat[0].juz);$('folio').textContent=AR(page);
-    $('from').value=1;$('to').value=ayat.length;$('from').max=$('to').max=ayat.length;
-    $('sura').value=ayat[0].surah.number;$('juz').value=ayat[0].juz;
-  }catch(e){if(my===seq)$('page').textContent='تعذّر تحميل الصفحة. تأكد من الاتصال ثم أعد المحاولة.'}
+const QAPI='https://api.quran.com/api/v4/verses/by_page/',FONT=p=>`https://verses.quran.foundation/fonts/quran/hafs/v2/woff2/p${p}.woff2`;
+const cache={},fonts={};
+const words=p=>cache[p]||(cache[p]=fetch(`${QAPI}${p}?words=true&word_fields=code_v2,line_number&mushaf=1&per_page=50`).then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(d=>d.verses).catch(e=>{delete cache[p];throw e}));
+const font=p=>fonts[p]||(fonts[p]=new FontFace('p'+p,`url(${FONT(p)})`).load().then(f=>{document.fonts.add(f);return 'p'+p}).catch(e=>{delete fonts[p];throw e}));
+const namesReady=j('meta').then(m=>{m.surahs.references.forEach(s=>names[s.number]=s);return m}).catch(()=>null);
+const nameOf=s=>names[s]?names[s].name:'سورة '+AR(s);
+const col=i=>`style="--c:var(--c${i%5})"`;
+function mushafHTML(vs,basm){
+  const L={},starts=[];
+  vs.forEach((v,i)=>{const [s,a]=v.verse_key.split(':').map(Number);v.words.forEach((w,k)=>{(L[w.line_number]=L[w.line_number]||[]).push(`<span class="a${w.char_type_name==='end'?' end':''}" data-i="${i}" ${col(i)}>${w.code_v2}</span>`);if(a===1&&k===0)starts.push([s,w.line_number])})});
+  const head=s=>`<div class="sura">${esc(nameOf(s))}</div>`;
+  const bs=`<div class="ln mid" style="font-family:p1">${basm}</div>`;
+  const extra={};
+  starts.forEach(([s,l])=>{const two=s!==1&&s!==9;if(two&&l-1>=1&&!L[l-1])extra[l-1]=bs;const h=two?l-2:l-1;if(h>=1&&!L[h])extra[h]=head(s)});
+  const used=Object.keys(L).map(Number),last=Math.max(...used);
+  if(page>2&&last<15){const [s,a]=vs[vs.length-1].verse_key.split(':').map(Number);if(names[s]&&a===names[s].numberOfAyahs&&s<114){extra[last+1]=head(s+1);if(last+2<=15&&s+1!==9)extra[last+2]=bs}}
+  let out='';for(let n=1;n<=15;n++){if(L[n])out+=`<div class="ln${page<3?' mid':''}">${L[n].join('')}</div>`;else if(extra[n])out+=extra[n]}
+  return out;
 }
+async function tajweedHTML(){
+  const t=await j(`page/${page}/quran-tajweed`);
+  return '<div class="flow">'+t.ayahs.map(a=>{
+    let x=a.text.replace(/^\uFEFF/,''),h='';const s=a.surah.number;
+    if(a.numberInSurah===1){h=`<div class="sura">${esc(a.surah.name)}</div>`;if(s!==1&&s!==9){const w=x.split(' ');h+=`<div class="bsm">${mark(w.slice(0,4).join(' '))}</div>`;x=w.slice(4).join(' ')}}
+    const i=verses.findIndex(v=>v.verse_key===s+':'+a.numberInSurah);
+    return h+`<span class="a" data-i="${i}" ${col(i<0?0:i)} role="button" tabindex="0"><span class="t">${mark(x)}</span> <span class="n">${AR(a.numberInSurah)}</span></span> `}).join('')+'</div>';
+}
+function fit(){
+  const P=$('page');if(!P.classList.contains('qcf'))return;
+  P.style.fontSize='30px';let max=0;
+  P.querySelectorAll('.ln').forEach(l=>{let w=0;[...l.children].forEach(c=>w+=c.getBoundingClientRect().width);max=Math.max(max,w)});
+  if(max)P.style.fontSize=Math.min(34,30*(P.clientWidth-6)/(max*(page<3?1.08:1.01)))+'px';
+}
+async function load(p,dir){
+  stop();page=Math.min(604,Math.max(1,p|0||1));set('page',page);const my=++seq;$('pg').value=page;status();
+  const P=$('page');$('tafsir').textContent='اضغط على آية لسماعها وقراءة تفسيرها.';
+  try{
+    const [vs,basmV]=await Promise.all([words(page),words(1),namesReady]);
+    let html,qcf=!$('tj').matches('[aria-pressed=true]'),fam='';
+    if(qcf){try{[fam]=await Promise.all([font(page),font(1)])}catch(e){qcf=false}}
+    if(my!==seq)return;
+    verses=vs;ayat=vs.map(v=>{const [s,a]=v.verse_key.split(':').map(Number);return{key:v.verse_key,numberInSurah:a,surah:{number:s,name:nameOf(s)}}});
+    const basm=basmV[0].words.filter(w=>w.char_type_name!=='end').map(w=>`<span>${w.code_v2}</span>`).join('');
+    html=qcf?mushafHTML(vs,basm):await tajweedHTML();if(my!==seq)return;
+    P.classList.toggle('qcf',qcf);P.classList.toggle('tj',!qcf);P.style.fontFamily=qcf?fam:'';P.style.fontSize='';
+    P.innerHTML=html;fit();
+    P.classList.remove('turn-n','turn-p');if(dir){void P.offsetWidth;P.classList.add('turn-'+dir)}
+    $('hs').textContent=ayat[0].surah.name;$('hj').textContent='الجزء '+AR(vs[0].juz_number);$('folio').textContent=AR(page);
+    $('from').value=1;$('to').value=ayat.length;$('from').max=$('to').max=ayat.length;
+    $('sura').value=ayat[0].surah.number;$('juz').value=vs[0].juz_number;
+    [page+1,page-1].filter(n=>n>0&&n<605).forEach(n=>{words(n).catch(()=>{});if(qcf)font(n).catch(()=>{})});
+  }catch(e){if(my===seq)P.textContent='تعذّر تحميل الصفحة. تأكد من الاتصال ثم أعد المحاولة.'}
+}
+addEventListener('resize',fit);
 const au=new Audio();let q=[],k=0,timer;
 const pad=n=>String(n).padStart(3,'0');
-function hl(i){document.querySelectorAll('.a').forEach(e=>e.classList.toggle('on',+e.dataset.i===i))}
-function tafsir(i){const a=ayat[i];$('tafsir').innerHTML=`<b>${esc(a.surah.name)} · الآية ${AR(a.numberInSurah)}</b><br>${esc(taf[a.number]||'')}`}
+function hl(i){document.querySelectorAll('#page .a').forEach(e=>e.classList.toggle('on',+e.dataset.i===i))}
+const taf={};let tk='';
+async function tafsir(i){const a=ayat[i],k=tk=a.key,h=`<b>${esc(a.surah.name)} · الآية ${AR(a.numberInSurah)}</b><br>`;$('tafsir').innerHTML=h;
+  try{taf[k]=taf[k]||(await j(`ayah/${k}/ar.muyassar`)).text;if(tk===k)$('tafsir').innerHTML=h+esc(taf[k])}catch(e){if(tk===k)$('tafsir').innerHTML=h+'تعذّر تحميل التفسير.'}}
 function step(){if(k>=q.length){stop();return}const i=q[k],a=ayat[i];hl(i);tafsir(i);
   au.src=`https://everyayah.com/data/${$('rec').value}/${pad(a.surah.number)}${pad(a.numberInSurah)}.mp3`;
   au.play().catch(()=>{$('tafsir').textContent='تعذّر تشغيل الصوت. اضغط تشغيل مرة أخرى أو غيّر القارئ.'})}
@@ -79,16 +138,22 @@ function start(from,to){stop();if(!ayat.length)return;const one=[];const ra=Math
   for(let i=from;i<=to;i++)for(let r=0;r<ra;r++)one.push(i);for(let r=0;r<rr;r++)q.push(...one);step()}
 $('play').onclick=()=>{const c=v=>Math.min(ayat.length,Math.max(1,v|0))-1;const f=c(+$('from').value),t=c(+$('to').value);start(Math.min(f,t),Math.max(f,t))};
 $('stop').onclick=stop;
-function tap(e){const a=e.target.closest('.a');if(!a)return;const i=+a.dataset.i;if($('page').classList.contains('hide')){a.classList.toggle('show');return}start(i,i)}
+function tap(e){const a=e.target.closest('.a');if(!a)return;const i=+a.dataset.i;if(swiped||i<0)return;if($('page').classList.contains('hide')){const v=!a.classList.contains('show');$('page').querySelectorAll(`.a[data-i="${i}"]`).forEach(e=>e.classList.toggle('show',v));return}start(i,i)}
 $('page').onclick=tap;$('page').onkeydown=e=>{if(e.key==='Enter')tap(e)};
 const flip=b=>{const v=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',v);return v};
 $('hide').onclick=()=>{$('page').classList.toggle('hide',flip($('hide')));document.querySelectorAll('.show').forEach(e=>e.classList.remove('show'))};
-$('tj').onclick=()=>{const v=flip($('tj'));$('page').classList.toggle('tj',v);$('legend').hidden=!v};
+$('tj').onclick=()=>{$('legend').hidden=!flip($('tj'));load(page)};
+$('col').onclick=()=>$('page').classList.toggle('colors',flip($('col')));
+let x0=0,y0=0,swiped=false;const M=document.querySelector('.mushaf');
+M.addEventListener('touchstart',e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY;swiped=false},{passive:true});
+M.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;if(Math.abs(dx)>50&&Math.abs(dx)>1.5*Math.abs(dy)){swiped=true;setTimeout(()=>swiped=false,400);go(dx>0?1:-1)}},{passive:true});
+function go(d){const n=page+d;if(n>=1&&n<=604)load(n,d>0?'n':'p')}
+addEventListener('keydown',e=>{if(/INPUT|SELECT/.test(e.target.tagName))return;if(e.key==='ArrowLeft')go(1);if(e.key==='ArrowRight')go(-1)});
 $('done').onclick=()=>{const d=done();d.has(page)?d.delete(page):d.add(page);set('done',JSON.stringify([...d]));status()};
-$('prev').onclick=()=>load(page-1);$('next').onclick=()=>load(page+1);$('pg').onchange=()=>load(+$('pg').value);
+$('prev').onclick=()=>go(-1);$('next').onclick=()=>go(1);$('pg').onchange=()=>load(+$('pg').value);
 (async()=>{
   load(page);
-  try{const m=await j('meta');
+  try{const m=await namesReady;
     $('sura').innerHTML=m.surahs.references.map(s=>`<option value="${s.number}">${AR(s.number)}. ${esc(s.name)}</option>`).join('');
     $('juz').innerHTML=m.juzs.references.map((_,i)=>`<option value="${i+1}">الجزء ${AR(i+1)}</option>`).join('');
     if(ayat.length){$('sura').value=ayat[0].surah.number;$('juz').value=ayat[0].juz}
