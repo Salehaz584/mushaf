@@ -47,7 +47,8 @@ input[type=number]{width:3.6em}*{box-sizing:border-box}select{max-width:100%;min
 <div class="legend tj" id="legend" hidden></div>
 <p class="hint">اسحب لليمين للصفحة التالية، ولليسار للسابقة.</p>
 <div class="box" id="tafsir">اضغط على آية لسماعها وقراءة تفسيرها.</div>
-<p><small>صفحات المصحف وخطوطه: Quran.com (خطوط مجمع الملك فهد) · نص التجويد: alquran.cloud · التفسير الميسر (مجمع الملك فهد) عبر الخدمة نفسها · الصوت: everyayah.com. يحتاج اتصالًا بالإنترنت.</small></p>
+<h2 style="font-size:1.05rem;color:var(--ac)">فوائد الآيات</h2><div id="ben"></div>
+<p><small>الفوائد: تفسير السعدي (Quran.com) · صفحات المصحف وخطوطه: Quran.com (خطوط مجمع الملك فهد) · نص التجويد: alquran.cloud · التفسير الميسر (مجمع الملك فهد) عبر الخدمة نفسها · الصوت: everyayah.com. يحتاج اتصالًا بالإنترنت.</small></p>
 </main>
 <div class="player">
 <div class="row"><select id="rec" aria-label="القارئ">
@@ -116,12 +117,21 @@ async function load(p,dir){
     P.innerHTML=html;fit();
     P.classList.remove('turn-n','turn-p');if(dir){void P.offsetWidth;P.classList.add('turn-'+dir)}
     $('hs').textContent=ayat[0].surah.name;$('hj').textContent='الجزء '+AR(vs[0].juz_number);$('folio').textContent=AR(page);
-    $('from').value=1;$('to').value=ayat.length;$('from').max=$('to').max=ayat.length;
+    benefits();$('from').value=1;$('to').value=ayat.length;$('from').max=$('to').max=ayat.length;
     $('sura').value=ayat[0].surah.number;$('juz').value=vs[0].juz_number;
     [page+1,page-1].filter(n=>n>0&&n<605).forEach(n=>{words(n).catch(()=>{});if(qcf)font(n).catch(()=>{})});
   }catch(e){if(my===seq)P.textContent='تعذّر تحميل الصفحة. تأكد من الاتصال ثم أعد المحاولة.'}
 }
 addEventListener('resize',fit);
+const benC={};
+function benefits(){
+  $('ben').innerHTML=ayat.map(a=>`<details class="box" data-k="${a.key}"><summary>${esc(a.surah.name)} · الآية ${AR(a.numberInSurah)}</summary><div style="white-space:pre-line"></div></details>`).join('');
+  $('ben').querySelectorAll('details').forEach(d=>d.ontoggle=async()=>{const k=d.dataset.k,o=d.lastElementChild;if(!d.open)return;o.textContent=benC[k]||'جارٍ التحميل…';if(benC[k])return;
+    try{const r=await fetch(`https://api.quran.com/api/v4/tafsirs/91/by_ayah/${k}`);if(!r.ok)throw 0;
+      const h=(await r.json()).tafsir.text.replace(/<\/(p|h\d|div)>|<br\s*\/?>/g,'$&\n');
+      const x=new DOMParser().parseFromString(h,'text/html').body.textContent.trim();
+      o.textContent=x?(benC[k]=x):'لا يوجد شرح منفصل لهذه الآية، قد يكون ضمن آية قبلها.'}catch(e){o.textContent='تعذّر التحميل. أغلقها وافتحها مرة أخرى.'}});
+}
 const au=new Audio();let q=[],k=0,timer;
 const pad=n=>String(n).padStart(3,'0');
 function hl(i){document.querySelectorAll('#page .a').forEach(e=>e.classList.toggle('on',+e.dataset.i===i))}
