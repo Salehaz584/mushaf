@@ -68,11 +68,19 @@ main{padding:0 0 40px}main>*:not(.mushaf){margin-inline:12px}
 .panel h3{font-size:1rem;color:var(--ac);margin:10px 0 2px}.panel>.row{position:sticky;top:0;background:var(--card);margin:0}
 .player{z-index:4}
 @media(prefers-color-scheme:dark){.top button{color:#bbb;border-color:#777}.ln .a.hold{background:#5c4a14}}
+
+.recite .ln .a:not(.end){color:transparent;background:none}
+.recite .ln .a.ok:not(.end){color:inherit}
+.recite .ln .a.bad:not(.end){color:#d21f1f;background:#fbdede}
+.recite .ln .a.cur:not(.end){border-bottom:3px solid #a98b62}
+.recite .ln .a.miss:not(.end){border-bottom:3px solid #d21f1f}
+.page.recite{padding-bottom:180px}
+#rmsg{font-weight:bold;text-align:center}#rheard{text-align:center;color:#d21f1f;min-height:1.6em}#rbar{text-align:center}
 </style></head><body><main>
 <div class="row"><select id="sura" aria-label="السورة"></select><select id="juz" aria-label="الجزء"></select><label>صفحة <input id="pg" type="number" min="1" max="604"></label></div>
 <div class="row"><button id="prev">السابقة</button><button id="next">التالية</button><button id="col" aria-pressed="false">ألوان الآيات</button><button id="tj" aria-pressed="false">التجويد</button><span id="count"></span></div>
 <section class="mushaf">
-<div class="top"><button id="done" aria-pressed="false">✓ حفظتها</button><button id="hide" aria-pressed="false" aria-label="إخفاء الآيات">👁 تسميع</button><button id="menu" aria-expanded="false">🎧 أدوات الحفظ</button></div>
+<div class="top"><button id="done" aria-pressed="false">✓ حفظتها</button><button id="hide" aria-pressed="false" aria-label="إخفاء الآيات">👁 إخفاء</button><button id="mic" aria-pressed="false">🎤 تسميع</button><button id="menu" aria-expanded="false">🎧 أدوات الحفظ</button></div>
 <div class="head"><span><span id="hj"></span> <i>|</i> <span id="hz"></span></span><span id="hs"></span></div>
 <div id="page" class="page" aria-live="polite">جارٍ التحميل…</div>
 <div class="bot"><button id="zin" aria-label="تكبير الخط">أ+</button><span class="folio" id="folio"></span><button id="zout" aria-label="تصغير الخط">أ−</button></div>
@@ -82,8 +90,12 @@ main{padding:0 0 40px}main>*:not(.mushaf){margin-inline:12px}
 <p><small>الفوائد: تفسير السعدي (Quran.com) · توقيت الكلمات: Quran.com · صفحات المصحف وخطوطه: Quran.com (خطوط مجمع الملك فهد) · نص التجويد: alquran.cloud · التفسير الميسر (مجمع الملك فهد) عبر الخدمة نفسها · الصوت: everyayah.com. يحتاج اتصالًا بالإنترنت.</small></p>
 </main>
 <div class="panel" id="info" hidden role="dialog" aria-label="تفسير الآية">
-<div class="row"><button id="pa">▶ من أول الآية</button><button id="pw">▶ من هذه الكلمة</button><button id="px" aria-label="إغلاق">✕</button></div>
+<div class="row"><button id="pa">▶ من أول الآية</button><button id="pw">▶ من هذه الكلمة</button><button id="pr">🎤 سمّع من هنا</button><button id="px" aria-label="إغلاق">✕</button></div>
 <div id="tafsir"></div></div>
+<div class="panel" id="rbar" hidden aria-live="polite">
+<div id="rmsg"></div><div id="rheard"></div>
+<div class="row"><button id="rgo" hidden>▶ متابعة</button><button id="rhint">اكشف كلمة</button><button id="rstop">إنهاء التسميع</button></div>
+<small>يتابع الكلمات فقط، ولا يقيّم التجويد ولا الحركات، وقد يخطئ. التعرف على الصوت تنفذه خدمة المتصفح (Apple أو Google).</small></div>
 <div class="player" id="sheet" hidden>
 <div class="row"><select id="rec" aria-label="القارئ">
 <option value="Husary_Muallim_128kbps">الحصري (المعلّم)</option><option value="Husary_128kbps">الحصري</option><option value="Minshawy_Teacher_128kbps">المنشاوي (المعلّم)</option><option value="Minshawy_Murattal_128kbps">المنشاوي</option><option value="Abdul_Basit_Murattal_192kbps">عبد الباسط</option><option value="Alafasy_128kbps">العفاسي</option><option value="Abdurrahmaan_As-Sudais_192kbps">السديس</option><option value="MaherAlMuaiqly128kbps">المعيقلي</option></select>
@@ -102,10 +114,10 @@ const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
 const mark=s=>esc(s).replace(/\[([a-z])(?::\d+)?\[([^\[\]]*)\]/g,(_,c,t)=>`<span class="${CLS[c]||c}">${t}</span>`);
 const done=()=>new Set(JSON.parse(get('done')||'[]'));
 let page=+get('page')||2,ayat=[],seq=0,names={},verses=[];
-function status(){$('info').hidden=true;const d=done();$('done').setAttribute('aria-pressed',d.has(page));$('count').textContent='المحفوظ: '+AR(d.size)+' صفحة'}
+function status(){reciteOff();$('info').hidden=true;const d=done();$('done').setAttribute('aria-pressed',d.has(page));$('count').textContent='المحفوظ: '+AR(d.size)+' صفحة'}
 const QAPI='https://api.quran.com/api/v4/verses/by_page/',FONT=p=>`https://verses.quran.foundation/fonts/quran/hafs/v2/woff2/p${p}.woff2`;
 const cache={},fonts={};
-const words=p=>cache[p]||(cache[p]=fetch(`${QAPI}${p}?words=true&word_fields=code_v2,line_number&mushaf=1&per_page=50`).then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(d=>d.verses).catch(e=>{delete cache[p];throw e}));
+const words=p=>cache[p]||(cache[p]=fetch(`${QAPI}${p}?words=true&word_fields=code_v2,line_number,text_imlaei&mushaf=1&per_page=50`).then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(d=>d.verses).catch(e=>{delete cache[p];throw e}));
 const font=p=>fonts[p]||(fonts[p]=new FontFace('p'+p,`url(${FONT(p)})`).load().then(f=>{document.fonts.add(f);return 'p'+p}).catch(e=>{delete fonts[p];throw e}));
 const namesReady=j('meta').then(m=>{m.surahs.references.forEach(s=>names[s.number]=s);return m}).catch(()=>null);
 const nameOf=s=>names[s]?names[s].name:'سورة '+AR(s);
@@ -198,10 +210,10 @@ $('stop').onclick=stop;
 let sel={i:0,w:1},held=false,press=null;
 const unmark=()=>document.querySelectorAll('#page .sel,#page .hold').forEach(e=>e.classList.remove('sel','hold'));
 function openInfo(a){unmark();a.classList.add('sel');sel={i:+a.dataset.i,w:+a.dataset.w||1};$('sheet').hidden=true;$('info').hidden=false;$('info').scrollTop=0;$('pw').hidden=sel.w<2;tafsir(sel.i)}
-function tap(e){const a=e.target.closest('.a');if(!a)return;const i=+a.dataset.i;if(held){held=false;return}if(swiped||i<0)return;
+function tap(e){const a=e.target.closest('.a');if(!a)return;const i=+a.dataset.i;if(held){held=false;return}if(swiped||i<0||R)return;
   if($('page').classList.contains('hide')){const v=!a.classList.contains('show');$('page').querySelectorAll(`.a[data-i="${i}"]`).forEach(x=>x.classList.toggle('show',v));return}openInfo(a)}
 const cancel=()=>{if(press){clearTimeout(press.t);press.a.classList.remove('hold');press=null}};
-$('page').addEventListener('pointerdown',e=>{const a=e.target.closest('.a');cancel();held=false;if(!a||+a.dataset.i<0)return;
+$('page').addEventListener('pointerdown',e=>{const a=e.target.closest('.a');cancel();held=false;if(!a||+a.dataset.i<0||R)return;
   a.classList.add('hold');press={a,x:e.clientX,y:e.clientY,t:setTimeout(()=>{held=true;const i=+a.dataset.i,w=+a.dataset.w||1;cancel();unmark();$('info').hidden=true;if(navigator.vibrate)navigator.vibrate(60);start(i,i,w)},3000)}});
 $('page').addEventListener('pointermove',e=>{if(press&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>12)cancel()});
 ['pointerup','pointercancel','pointerleave'].forEach(n=>$('page').addEventListener(n,cancel));
@@ -218,6 +230,62 @@ $('hide').onclick=()=>{$('page').classList.toggle('hide',flip($('hide')));docume
 $('tj').onclick=()=>{$('legend').hidden=!flip($('tj'));load(page)};
 document.querySelectorAll('main>.row').forEach((r,i)=>$('sheet').insertBefore(r,$('sheet').children[i]));
 $('menu').onclick=()=>{$('info').hidden=true;const o=$('sheet').hidden;$('sheet').hidden=!o;$('menu').setAttribute('aria-expanded',o);document.body.style.paddingBottom=o?$('sheet').offsetHeight+'px':''};
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let R=null;
+const norm=s=>s.replace(/\u0670/g,'').replace(/[\u064B-\u065F\u06D6-\u06ED\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/[^\u0621-\u064A]/g,'').replace(/ء/g,'');
+const same=(a,b)=>a===b||(a.length>2&&a[0]===b[0]&&a.slice(1).replace(/ا/g,'')===b.slice(1).replace(/ا/g,''));
+const BSM=['بسم','الله','الرحمن','الرحيم'].map(norm);
+function align(T,from,heard){
+  const ok=new Set(),skipped=new Set();let p=from,wrong='',h=heard.map(norm).filter(Boolean);
+  if(BSM.every((w,n)=>h[n]===w)&&T[from]&&T[from].t!==BSM[0])h=h.slice(4);
+  for(let n=0;n<h.length&&p<T.length;n++){
+    const w=h[n];
+    if(same(w,T[p].t)){ok.add(p++);wrong='';continue}
+    if(T[p+1]&&same(w,T[p].t+T[p+1].t)){ok.add(p++);ok.add(p++);wrong='';continue}
+    if(h[n+1]&&same(w+h[n+1],T[p].t)){ok.add(p++);n++;wrong='';continue}
+    const j=[p+1,p+2].find(x=>T[x]&&T[x].t.length>2&&same(w,T[x].t));
+    if(j!==undefined){while(p<j)skipped.add(p++);ok.add(p++);wrong='';continue}
+    wrong=w;
+  }
+  return{ok,skipped,p,wrong};
+}
+function paint(){
+  const a=align(R.T,R.base,R.heard);R.pos=a.p;a.skipped.forEach(x=>R.bad.add(x));if(a.wrong)R.miss.add(a.p);
+  R.T.forEach((w,n)=>{if(!w.el)return;const c=w.el.classList;
+    c.toggle('bad',R.bad.has(n));c.toggle('ok',!R.bad.has(n)&&(a.ok.has(n)||R.done.has(n)));c.toggle('miss',R.miss.has(n));c.toggle('cur',n===a.p)});
+  R.okNow=a.ok;
+  $('rheard').textContent=a.wrong?'سمعت: «'+a.wrong+'» وهي غير مطابقة، أعد الكلمة':'';
+  if(a.p>=R.T.length){const n=new Set([...R.bad,...R.miss]).size;$('rmsg').textContent=n?'انتهت الصفحة. راجع المواضع المعلّمة: '+AR(n):'أحسنت، انتهت الصفحة بدون ملاحظات.';halt()}
+  else R.T[a.p].el&&R.T[a.p].el.scrollIntoView({block:'nearest'});
+}
+function commit(){if(!R)return;(R.okNow||[]).forEach(n=>R.done.add(n));R.base=R.pos;R.heard=[];R.okNow=new Set()}
+function halt(){if(R&&R.rec){const r=R.rec;R.rec=null;r.onend=r.onresult=r.onerror=null;r.abort()}}
+function listen(){
+  halt();const r=new SR(),me=R;me.rec=r;r.lang='ar-SA';r.continuous=true;r.interimResults=true;let got=false;
+  r.onresult=e=>{if(R!==me)return;got=true;me.quiet=0;me.heard=[...e.results].map(x=>x[0].transcript).join(' ').split(/\s+/);paint()};
+  r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){me.fail=true;$('rmsg').textContent='المايك غير مسموح. اسمح له، وفعّل الإملاء في إعدادات الجوال، وافتح الموقع من Safari.'}};
+  r.onend=()=>{if(R!==me||me.rec!==r)return;me.rec=null;commit();if(!got)me.quiet++;
+    if(me.fail||me.quiet>2){$('rgo').hidden=false;if(!me.fail)$('rmsg').textContent='توقف الاستماع. اضغط متابعة.';return}listen()};
+  try{r.start();$('rgo').hidden=true;$('rmsg').textContent='🎤 أسمعك… اقرأ'}catch(e){me.rec=null;$('rgo').hidden=false;$('rmsg').textContent='اضغط متابعة لبدء الاستماع.'}
+}
+function reciteOff(){
+  if(!R)return;halt();R=null;$('rbar').hidden=true;$('mic').setAttribute('aria-pressed',false);
+  $('page').classList.remove('recite');document.querySelectorAll('#page .a').forEach(e=>e.classList.remove('ok','bad','miss','cur'));
+}
+function reciteOn(ayah){
+  stop();reciteOff();$('info').hidden=true;$('sheet').hidden=true;
+  if(!SR){$('count').textContent='';alert('متصفحك لا يدعم التعرف على الصوت. جرّب Safari أو Chrome.');return}
+  const P=$('page');if(!P.classList.contains('qcf')){$('tafsir').textContent='';alert('التسميع يعمل في عرض المصحف. أطفئ التجويد أولًا.');return}
+  const T=[];verses.forEach((v,i)=>v.words.forEach((w,k)=>{if(w.char_type_name!=='end')T.push({i,t:norm(w.text_imlaei||''),el:P.querySelector(`.a[data-i="${i}"][data-w="${k+1}"]:not(.end)`)})}));
+  const from=Math.max(0,T.findIndex(w=>w.i===(ayah||0)));
+  R={T,base:from,pos:from,heard:[],done:new Set([...T.keys()].slice(0,from)),bad:new Set(),miss:new Set(),quiet:0};
+  P.classList.add('recite');$('mic').setAttribute('aria-pressed',true);$('rbar').hidden=false;paint();listen();
+}
+$('mic').onclick=()=>R?reciteOff():reciteOn(0);
+$('rstop').onclick=reciteOff;
+$('rgo').onclick=()=>{if(R){R.fail=false;R.quiet=0;listen()}};
+$('rhint').onclick=()=>{if(!R||R.pos>=R.T.length)return;const n=R.pos;halt();commit();R.miss.add(n);R.done.add(n);R.base=R.pos=n+1;paint();if(R.pos<R.T.length)listen()};
+$('pr').onclick=()=>reciteOn(sel.i);
 $('col').onclick=()=>$('page').classList.toggle('colors',flip($('col')));
 let x0=0,y0=0,swiped=false;const M=document.querySelector('.mushaf');
 M.addEventListener('touchstart',e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY;swiped=false},{passive:true});
