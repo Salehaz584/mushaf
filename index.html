@@ -79,12 +79,15 @@ main{padding:0 0 40px}main>*:not(.mushaf){margin-inline:12px}
 .top{flex-wrap:wrap}.go{display:block;width:100%;text-align:start;margin:6px 0}#plbody h3{margin:12px 0 4px}#plbody{text-align:start}
 progress{width:100%;accent-color:var(--ac)}
 #pmsg{text-align:center;font-size:.9rem}.week{letter-spacing:4px;font-size:1.3rem}
+.head button{font:inherit;color:inherit;background:none;border:0;padding:0 4px;cursor:pointer}.head button::after{content:' ▾';font-size:.65em;opacity:.6}
+#pkl{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:6px;max-height:55vh;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:4px}
+#pkl button{min-height:42px;font:18px/1.6 Uthm,'Amiri Quran',serif}#pkl button[aria-current]{background:#2e6e62;color:#fff}
 </style></head><body><main>
 <div class="row"><select id="sura" aria-label="السورة"></select><select id="juz" aria-label="الجزء"></select><label>صفحة <input id="pg" type="number" min="1" max="604"></label></div>
 <div class="row"><button id="prev">السابقة</button><button id="next">التالية</button><button id="col" aria-pressed="false">ألوان الآيات</button><button id="tj" aria-pressed="false">التجويد</button><span id="count"></span></div>
 <section class="mushaf">
 <div class="top"><button id="done" aria-pressed="false">✓ حفظتها</button><button id="hide" aria-pressed="false" aria-label="إخفاء الآيات">👁 إخفاء</button><button id="mic" aria-pressed="false">🎤 تسميع</button><button id="menu" aria-expanded="false">🎧 أدوات الحفظ</button><button id="planb" aria-expanded="false">📅 خطتي</button></div>
-<div class="head"><span><span id="hj"></span> <i>|</i> <span id="hz"></span></span><span id="hs"></span></div>
+<div class="head"><span><button id="hj" aria-haspopup="dialog" title="اختر الجزء"></button> <i>|</i> <span id="hz"></span></span><button id="hs" aria-haspopup="dialog" title="اختر السورة"></button></div>
 <div id="page" class="page" aria-live="polite">جارٍ التحميل…</div>
 <div class="bot"><button id="zin" aria-label="تكبير الخط">أ+</button><span class="folio" id="folio"></span><button id="zout" aria-label="تصغير الخط">أ−</button></div>
 </section>
@@ -101,11 +104,12 @@ progress{width:100%;accent-color:var(--ac)}
 <div id="rmsg"></div><div id="rheard"></div>
 <div class="row"><button id="rgo" hidden>▶ متابعة</button><button id="rhint">اكشف كلمة</button><button id="rstop">إنهاء التسميع</button></div>
 <small>يتابع الكلمات فقط، ولا يقيّم التجويد ولا الحركات، وقد يخطئ. التعرف على الصوت تنفذه خدمة المتصفح (Apple أو Google).</small></div>
+<div class="panel" id="pick" role="dialog" aria-labelledby="pkt" hidden><div class="row"><b id="pkt"></b><button id="pkx" aria-label="إغلاق">✕</button></div><div id="pkl"></div></div>
 <div class="panel" id="plan" hidden><div class="row"><button id="tab1">خطة اليوم</button><button id="tab2">سجل الأخطاء</button><button id="plx" aria-label="إغلاق">✕</button></div><div id="plbody"></div></div>
 <div class="player" id="sheet" hidden>
 <div class="row"><button id="dl">⬇ تحميل السورة للأوفلاين</button><span id="dlm" role="status"></span></div>
 <div class="row"><select id="rec" aria-label="القارئ">
-<option value="Husary_Muallim_128kbps">الحصري (المعلّم)</option><option value="Husary_128kbps">الحصري</option><option value="Minshawy_Teacher_128kbps">المنشاوي (المعلّم)</option><option value="Minshawy_Murattal_128kbps">المنشاوي</option><option value="Abdul_Basit_Murattal_192kbps">عبد الباسط</option><option value="Alafasy_128kbps">العفاسي</option><option value="Abdurrahmaan_As-Sudais_192kbps">السديس</option><option value="MaherAlMuaiqly128kbps">المعيقلي</option></select>
+<option value="Husary_Muallim_128kbps">الحصري (المعلّم)</option><option value="Husary_128kbps">الحصري</option><option value="Minshawy_Teacher_128kbps">المنشاوي (المعلّم)</option><option value="Minshawy_Murattal_128kbps">المنشاوي</option><option value="Abdul_Basit_Murattal_192kbps">عبد الباسط</option><option value="Alafasy_128kbps">العفاسي</option><option value="Abdurrahmaan_As-Sudais_192kbps">السديس</option><option value="MaherAlMuaiqly128kbps">المعيقلي</option><option value="Abdul_Basit_Mujawwad_128kbps">عبد الباسط (مجوّد)</option><option value="Husary_128kbps_Mujawwad">الحصري (مجوّد)</option><option value="Minshawy_Mujawwad_192kbps">المنشاوي (مجوّد)</option><option value="Muhammad_Ayyoub_128kbps">محمد أيوب</option><option value="Hudhaify_128kbps">الحذيفي</option><option value="Yasser_Ad-Dussary_128kbps">ياسر الدوسري</option><option value="Nasser_Alqatami_128kbps">ناصر القطامي</option><option value="ahmed_ibn_ali_al_ajamy_128kbps">أحمد العجمي</option><option value="Saood_ash-Shuraym_128kbps">سعود الشريم</option><option value="Abu_Bakr_Ash-Shaatree_128kbps">أبو بكر الشاطري</option><option value="Ghamadi_40kbps">سعد الغامدي</option><option value="Ali_Jaber_64kbps">علي جابر</option><option value="Fares_Abbad_64kbps">فارس عباد</option><option value="Hani_Rifai_192kbps">هاني الرفاعي</option><option value="Salah_Al_Budair_128kbps">صلاح البدير</option><option value="Abdullah_Basfar_192kbps">عبد الله بصفر</option><option value="Muhammad_Jibreel_128kbps">محمد جبريل</option><option value="Ayman_Sowaid_64kbps">أيمن سويد</option></select>
 <button id="play">▶ تشغيل</button><button id="stop">■ إيقاف</button></div>
 <div class="row"><label>من <input id="from" type="number" min="1"></label><label>إلى <input id="to" type="number" min="1"></label><label>تكرار الآية <input id="ra" type="number" min="1" value="3"></label><label>تكرار المقطع <input id="rr" type="number" min="1" value="1"></label><label><input type="checkbox" id="gap"> مهلة للترديد</label></div>
 </div>
@@ -221,7 +225,7 @@ async function offline(src){
   try{const [u,f]=src.split('#'),r=await caches.match(u);if(!r||r.type==='opaque')return src;
     if(blobUrl)URL.revokeObjectURL(blobUrl);blobUrl=URL.createObjectURL(await r.blob());return blobUrl+(f?'#'+f:'')}catch(e){return src}
 }
-const QID={'Husary_Muallim_128kbps':12,'Husary_128kbps':6,'Minshawy_Murattal_128kbps':9,'Abdul_Basit_Murattal_192kbps':2,'Alafasy_128kbps':7,'Abdurrahmaan_As-Sudais_192kbps':3};
+const QID={'Husary_Muallim_128kbps':12,'Husary_128kbps':6,'Minshawy_Murattal_128kbps':9,'Abdul_Basit_Murattal_192kbps':2,'Alafasy_128kbps':7,'Abdurrahmaan_As-Sudais_192kbps':3,'Abdul_Basit_Mujawwad_128kbps':1,'Abu_Bakr_Ash-Shaatree_128kbps':4,'Hani_Rifai_192kbps':5,'Minshawy_Mujawwad_192kbps':8,'Saood_ash-Shuraym_128kbps':10};
 let startWord=1,run=0,blocked=false,after=null,blobUrl='';
 async function source(a){
   const base=`https://everyayah.com/data/${$('rec').value}/${pad(a.surah.number)}${pad(a.numberInSurah)}.mp3`,id=QID[$('rec').value];
@@ -405,6 +409,17 @@ M.addEventListener('touchstart',e=>{x0=e.touches[0].clientX;y0=e.touches[0].clie
 M.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;if(Math.abs(dx)>50&&Math.abs(dx)>1.5*Math.abs(dy)){swiped=true;setTimeout(()=>swiped=false,400);go(dx>0?1:-1)}},{passive:true});
 function go(d){const n=page+d;if(n>=1&&n<=604)load(n,d>0?'n':'p')}
 addEventListener('keydown',e=>{if(/INPUT|SELECT/.test(e.target.tagName))return;if(e.key==='ArrowLeft')go(1);if(e.key==='ArrowRight')go(-1)});
+async function openPick(type){
+  const m=await namesReady;if(!m)return;
+  stop();['info','plan','sheet'].forEach(id=>{if($(id)&&!$(id).hidden){const x={info:'px',plan:'plx'}[id];x?$(x).click():$(id).hidden=true}});
+  const sura=type==='s',cur=sura?ayat[0].surah.number:ayat[0].juz;
+  $('pkt').textContent=sura?'اختر السورة':'اختر الجزء';
+  $('pkl').innerHTML=(sura?m.surahs.references.map(s=>s.name):m.juzs.references.map((_,i)=>'الجزء '+AR(i+1))).map((n,i)=>`<button data-n="${i+1}"${i+1===cur?' aria-current="true"':''}>${sura?AR(i+1)+'. ':''}${esc(n)}</button>`).join('');
+  $('pick').hidden=false;const c=$('pkl').querySelector('[aria-current]');if(c)c.scrollIntoView({block:'nearest'});
+  $('pkl').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const n=+b.dataset.n,r=sura?{surah:n,ayah:1}:m.juzs.references[n-1];
+    try{const p=(await j(`ayah/${r.surah}:${r.ayah}`)).page;$('pick').hidden=true;load(p)}catch(x){$('pkt').textContent='تعذّر الانتقال، تأكد من الاتصال.'}};
+}
+$('hs').onclick=()=>openPick('s');$('hj').onclick=()=>openPick('j');$('pkx').onclick=()=>$('pick').hidden=true;
 $('done').onclick=()=>{if(!done().has(page))markDay();const d=done();d.has(page)?d.delete(page):d.add(page);set('done',JSON.stringify([...d]));status()};
 $('prev').onclick=()=>go(-1);$('next').onclick=()=>go(1);$('pg').onchange=()=>load(+$('pg').value);
 (async()=>{
